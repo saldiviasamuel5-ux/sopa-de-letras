@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sopa de Letras — Evolución Urbana</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0b1120;
+    --surface:  #111827;
+    --border:   #1e2d45;
+    --accent:   #22d3a5;
+    --accent2:  #f97316;
+    --muted:    #4b6070;
+    --text:     #e2eaf4;
+    --found:    #22d3a5;
+    --found-bg: rgba(34,211,165,0.18);
+    --cell:     42px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.6rem;
+  }
+
+  h1 {
+    font-size: clamp(1.4rem, 4vw, 2.2rem);
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text);
+  }
+
+  h1 span {
+    color: var(--accent);
+  }
+
+  .subtitle {
+    margin-top: 0.5rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 300;
+  }
+
+  .layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    justify-content: center;
+    align-items: flex-start;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* GRID */
+  .grid-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    overflow-x: auto;
+  }
+
+  #grid {
+    display: grid;
+    gap: 2px;
+    user-select: none;
+    cursor: crosshair;
+  }
+
+  .cell {
+    width: var(--cell);
+    height: var(--cell);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text);
+    border-radius: 6px;
+    transition: background 0.12s, color 0.12s;
+    position: relative;
+  }
+
+  .cell.selecting {
+    background: rgba(249,115,22,0.3);
+    color: var(--accent2);
+  }
+
+  .cell.found {
+    background: var(--found-bg);
+    color: var(--found);
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    min-width: 260px;
+    flex: 1;
+  }
+
+  .words-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .words-panel h2 {
+    font-size: 0.7rem;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.5rem;
+  }
+
+  .word-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0;
+    font-size: 0.78rem;
+    border-bottom: 1px solid var(--border);
+    transition: color 0.2s;
+  }
+  .word-item:last-child { border-bottom: none; }
+
+  .word-item .check {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid var(--muted);
+    flex-shrink: 0;
+    transition: background 0.2s, border-color 0.2s;
+  }
+
+  .word-item.found-word {
+    color: var(--found);
+  }
+  .word-item.found-word .check {
+    background: var(--found);
+    border-color: var(--found);
+  }
+
+  .word-name { font-weight: 600; letter-spacing: 0.05em; }
+  .word-hint { color: var(--muted); font-size: 0.7rem; flex: 1; text-align: right; }
+
+  /* SCORE */
+  .score-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .score-label { font-size: 0.7rem; font-family: 'Space Mono', monospace; color: var(--muted); text-transform: uppercase; letter-spacing: 0.15em; }
+  .score-val { font-size: 1.6rem; font-weight: 700; color: var(--accent); font-family: 'Space Mono', monospace; }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 99px;
+    margin-top: 0.5rem;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  #win-msg {
+    display: none;
+    text-align: center;
+    padding: 1rem;
+    background: rgba(34,211,165,0.1);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-top: 1rem;
+    letter-spacing: 0.05em;
+  }
+
+  .instructions {
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 1rem;
+    font-family: 'Space Mono', monospace;
+  }
+
+  @media (max-width: 600px) {
+    :root { --cell: 30px; }
+    .cell { font-size: 0.65rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Biología Evolutiva · Acción Antrópica</p>
+  <h1>Sopa de <span>Letras</span></h1>
+  <p class="subtitle">Las especies animales cambian en la ciudad — nivel medio-difícil</p>
+</header>
+
+<div class="layout">
+  <div class="grid-wrap">
+    <div id="grid"></div>
+    <p class="instructions">Haz clic en la primera y última letra de la palabra</p>
+  </div>
+
+  <div class="sidebar">
+    <div class="score-panel">
+      <div>
+        <div class="score-label">Encontradas</div>
+        <div class="score-val"><span id="found-count">0</span> / 10</div>
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+    </div>
+
+    <br>
+
+    <div class="words-panel">
+      <h2>Términos a encontrar</h2>
+      <div id="word-list"></div>
+    </div>
+
+    <div id="win-msg">🧬 ¡Felicitaciones! Encontraste todos los términos.</div>
+  </div>
+</div>
+
+<script>
+// ── WORDS ──────────────────────────────────────────────────────────────────
+const WORDS = [
+  { word: "EVOLUCIONURBANA",   hint: "Cambio genético en ciudad" },
+  { word: "MELANISMOINDUSTRIAL", hint: "Color oscuro por hollín" },
+  { word: "FRAGMENTACION",    hint: "División del hábitat" },
+  { word: "PLASTICIDAD",      hint: "Flexibilidad fenotípica" },
+  { word: "DERIVAGENETICA",   hint: "Pérdida aleatoria de genes" },
+  { word: "ISLADECALOR",      hint: "Temperatura urbana alta" },
+  { word: "SELECCIONNATURAL", hint: "Supervivencia del más apto" },
+  { word: "CONTAMINACION",    hint: "Polución ambiental" },
+  { word: "FLUJOGENICO",      hint: "Intercambio de genes" },
+  { word: "FENOTIPO",         hint: "Expresión observable" },
+];
+
+// ── GRID SETUP ─────────────────────────────────────────────────────────────
+const ROWS = 20, COLS = 20;
+const DIRS = [
+  [0,1],[1,0],[0,-1],[-1,0],   // H, V, H-rev, V-rev
+  [1,1],[1,-1],[-1,1],[-1,-1] // diagonals
+];
+
+let grid = Array.from({length: ROWS}, () => Array(COLS).fill(''));
+let wordCells = {}; // word -> Set of "r,c"
+let foundWords = new Set();
+
+function canPlace(word, r, c, dr, dc) {
+  for (let i = 0; i < word.length; i++) {
+    const nr = r + i*dr, nc = c + i*dc;
+    if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) return false;
+    if (grid[nr][nc] !== '' && grid[nr][nc] !== word[i]) return false;
+  }
+  return true;
+}
+
+function placeWord(word, r, c, dr, dc) {
+  const cells = new Set();
+  for (let i = 0; i < word.length; i++) {
+    const nr = r + i*dr, nc = c + i*dc;
+    grid[nr][nc] = word[i];
+    cells.add(`${nr},${nc}`);
+  }
+  wordCells[word] = cells;
+}
+
+function shuffleArray(arr) {
+  for (let i = arr.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function buildGrid() {
+  const sorted = [...WORDS].sort((a,b) => b.word.length - a.word.length);
+  for (const {word} of sorted) {
+    let placed = false;
+    const attempts = 500;
+    const dirs = shuffleArray([...DIRS]);
+    for (let a = 0; a < attempts && !placed; a++) {
+      const [dr, dc] = dirs[a % dirs.length];
+      const r = Math.floor(Math.random()*ROWS);
+      const c = Math.floor(Math.random()*COLS);
+      if (canPlace(word, r, c, dr, dc)) {
+        placeWord(word, r, c, dr, dc);
+        placed = true;
+      }
+    }
+  }
+  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      if (grid[r][c] === '')
+        grid[r][c] = LETTERS[Math.floor(Math.random()*26)];
+}
+
+// ── RENDER GRID ────────────────────────────────────────────────────────────
+let selecting = false;
+let startCell = null;
+let currentLine = [];
+
+function renderGrid() {
+  const el = document.getElementById('grid');
+  el.style.gridTemplateColumns = `repeat(${COLS}, var(--cell))`;
+  el.innerHTML = '';
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const div = document.createElement('div');
+      div.className = 'cell';
+      div.textContent = grid[r][c];
+      div.dataset.r = r;
+      div.dataset.c = c;
+      div.id = `cell-${r}-${c}`;
+      el.appendChild(div);
+    }
+  }
+  el.addEventListener('mousedown', onStart);
+  el.addEventListener('mouseover', onMove);
+  el.addEventListener('mouseup', onEnd);
+  // touch
+  el.addEventListener('touchstart', e => { e.preventDefault(); onStart(e.touches[0]); }, {passive:false});
+  el.addEventListener('touchmove', e => { e.preventDefault(); onMove(e.touches[0]); }, {passive:false});
+  el.addEventListener('touchend', e => { e.preventDefault(); onEnd(); });
+}
+
+function cellAt(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  return el && el.classList.contains('cell') ? el : null;
+}
+
+function onStart(e) {
+  const cell = cellAt(e);
+  if (!cell) return;
+  selecting = true;
+  startCell = cell;
+  currentLine = [cell];
+  highlightSelecting([cell]);
+}
+
+function getLine(a, b) {
+  const r1 = +a.dataset.r, c1 = +a.dataset.c;
+  const r2 = +b.dataset.r, c2 = +b.dataset.c;
+  const dr = Math.sign(r2 - r1), dc = Math.sign(c2 - c1);
+  const len = Math.max(Math.abs(r2-r1), Math.abs(c2-c1));
+  // only valid directions
+  const isValidDir = (dr === 0 || dc === 0 || Math.abs(r2-r1) === Math.abs(c2-c1));
+  if (!isValidDir) return [a];
+  const line = [];
+  for (let i = 0; i <= len; i++) {
+    const cell = document.getElementById(`cell-${r1+i*dr}-${c1+i*dc}`);
+    if (cell) line.push(cell);
+  }
+  return line;
+}
+
+function onMove(e) {
+  if (!selecting || !startCell) return;
+  const cell = cellAt(e);
+  if (!cell) return;
+  const line = getLine(startCell, cell);
+  clearSelecting();
+  highlightSelecting(line);
+  currentLine = line;
+}
+
+function onEnd() {
+  if (!selecting) return;
+  selecting = false;
+  checkWord(currentLine);
+  clearSelecting();
+  startCell = null;
+  currentLine = [];
+}
+
+function highlightSelecting(cells) {
+  cells.forEach(c => { if (!c.classList.contains('found')) c.classList.add('selecting'); });
+}
+
+function clearSelecting() {
+  document.querySelectorAll('.cell.selecting').forEach(c => c.classList.remove('selecting'));
+}
+
+function checkWord(cells) {
+  const forward = cells.map(c => c.textContent).join('');
+  const backward = [...forward].reverse().join('');
+  for (const {word} of WORDS) {
+    if (foundWords.has(word)) continue;
+    if (forward === word || backward === word) {
+      markFound(word, cells);
+      return;
+    }
+  }
+}
+
+function markFound(word, cells) {
+  foundWords.add(word);
+  cells.forEach(c => { c.classList.remove('selecting'); c.classList.add('found'); });
+  // mark sidebar
+  const item = document.querySelector(`[data-word="${word}"]`);
+  if (item) item.classList.add('found-word');
+  // update score
+  const n = foundWords.size;
+  document.getElementById('found-count').textContent = n;
+  document.getElementById('progress-fill').style.width = (n/10*100)+'%';
+  if (n === 10) document.getElementById('win-msg').style.display = 'block';
+}
+
+// ── SIDEBAR ────────────────────────────────────────────────────────────────
+function renderSidebar() {
+  const list = document.getElementById('word-list');
+  list.innerHTML = '';
+  WORDS.forEach(({word, hint}) => {
+    const div = document.createElement('div');
+    div.className = 'word-item';
+    div.dataset.word = word;
+    const display = word.replace(/([A-Z])/g, '$1').trim();
+    div.innerHTML = `
+      <div class="check"></div>
+      <span class="word-name">${display}</span>
+      <span class="word-hint">${hint}</span>
+    `;
+    list.appendChild(div);
+  });
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+buildGrid();
+renderGrid();
+renderSidebar();
+</script>
+</body>
+</html>
